@@ -1,162 +1,110 @@
-# CastlevaniaHarmonyOfDissonanceRecomp
+# Castlevania: Harmony of Dissonance Recomp
 
-[![Platform](https://img.shields.io/badge/platform-Windows-blue)](#prerequisites)
-[![Language](https://img.shields.io/badge/language-C%2B%2B20-orange)](#what-static-recompilation-means-here)
+[![Platform](https://img.shields.io/badge/platform-Windows%20x64-blue)](#system-requirements)
+[![Language](https://img.shields.io/badge/language-C%2B%2B20-orange)](#architecture)
 [![License](https://img.shields.io/badge/license-PolyForm--Noncommercial--1.0.0-blue)](LICENSE)
 
-Native C++ static recompilation of **Castlevania: Harmony of Dissonance (GBA, USA)** into a standalone Windows executable using the [GBARecomp](https://github.com/mstan/gbarecomp) framework.
+Native C++ static recompilation of **Castlevania: Harmony of Dissonance** (Game Boy Advance, USA) for Windows x64, built on the [GBARecomp](https://github.com/mstan/gbarecomp) framework with the integrated native [recomp-ui](https://github.com/mstan/recomp-ui) Dear ImGui player launcher.
 
 ---
 
-## What "static recompilation" means here
+## Architecture
 
-The ARM7TDMI (ARM/Thumb) machine code from the original cartridge is statically translated to native C++ — every discovered guest function is compiled as real C++ translation units in `src/game/`.
+This project adopts an Ahead-of-Time (AOT) static recompiler architecture:
 
-**The rest of the GBA is modelled hardware** (not recompiled):
-* **PPU** backgrounds, sprites (OAM), blending, and windowing
-* **APU** PSG + Direct Sound FIFO
-* **DMA / Timers / IRQ / Flash save** chip protocol
-* **GBA BIOS** is recompiled from a user-supplied dump and dispatched through the same table as cart code
+* **CPU Code Translation**: ARM7TDMI (ARM / Thumb) cartridge instructions are translated offline into native C++ compilation units (`src/game/`).
+* **Silicon Emulation**: The shared GBARecomp runtime handles hardware peripherals:
+  * **PPU**: Tile modes, OBJ sprites, window layers, and color blending.
+  * **DMA / Timers / Interrupts / Keypad**
+  * **APU / Direct Sound** audio synthesis.
+  * **Flash512 Cartridge Save**: 64 KiB flash device emulation (`CASTLEVANIA1.00`).
+* **Compilerless Player Runtime**: Runtime on-the-fly compiler is disabled by default (`GBARECOMP_SELFHEAL_RECOMPILE=0`). Execution paths not yet statically mapped gracefully fall back to the built-in Stage-1 interpreter without requiring user development tools.
 
-Architecture: **recompile the CPU, emulate the silicon**.
-
----
-
-## Current Status
-
-- [x] **Boots to title** — Konami logo → Castlevania title screen
-- [x] **New Game / castle intro** — story, menus, and equipment UI
-- [x] **Flash save support** — 512 Kbit flash chip (`CASTLEVANIA1.00` signature)
-- [x] **FULLY STATIC coverage** on the boot → title → new-game path (zero dispatch misses)
-- [x] **No console window** — built as a Windows GUI application
-- [x] **No automatic input / demo playback** — the player has full control
+> [!NOTE]
+> **Verification Scope**: Verification covers BIOS boot, Konami logo, title screen, opening intro cutscene, character movement, status/equipment menus, and initial castle exploration in `FULLY_STATIC` recompiled mode. Full game completion across all endings and Boss Rush has not been exhaustively tested.
 
 ---
 
-## Quick Start (you provide the ROM)
+## Verified ROM & BIOS Requirements
 
-> [!IMPORTANT]
-> **Legal Notice**: This repository does **NOT** contain any copyrighted ROM data, BIOS images, game assets, or proprietary Konami/Nintendo code. You must provide your own legally obtained ROM dump and GBA BIOS dump to run the game.
-
-### Verified ROM
+This project is an open-source engine reimplementation and does **not** contain copyrighted game ROMs or BIOS files. You must provide your own legally obtained dumps:
 
 | Field | Value |
-| :--- | :--- |
+|---|---|
 | **Game** | Castlevania: Harmony of Dissonance (USA) |
-| **Game code** | `ACHE` |
-| **File name** | `Castlevania - Harmony of Dissonance(US)(Konami)(64Mb).gba` |
-| **Size** | `8,388,608` bytes |
-| **CRC32** | `88C1B562` |
-| **SHA1** | `b90da0d9be0b3a0893cd9e2c399056bcf9579e21` |
+| **Game Code** | `ACHE` |
+| **ROM Size** | `8,388,608` bytes (8 MiB) |
+| **ROM SHA-1** | `b90da0d9be0b3a0893cd9e2c399056bcf9579e21` |
+| **ROM CRC32** | `88C1B562` |
+| **BIOS Size** | `16,384` bytes (16 KiB) |
+| **BIOS SHA-1** | `300c20df6731a33952ded8c436f7f186d25d3492` |
+| **Save Type** | Flash 512 Kbit (64 KiB, signature `CASTLEVANIA1.00`) |
 
-### BIOS
-
-A GBA BIOS dump (`gba_bios.bin`, 16,384 bytes) is required at runtime. SHA1 of the common dump: `300c20df6731a33952ded8c436f7f186d25d3492`.
-
----
-
-## Prerequisites
-
-* Windows 10/11
-* CMake 3.20+
-* MinGW-w64 (g++ 13+) or MSVC
-* [GBARecomp framework](https://github.com/mstan/gbarecomp) checked out **with submodules** as a sibling folder:
-
-```text
-GameRecomp/
-  gbarecomp-main/          # git clone --recurse-submodules https://github.com/mstan/gbarecomp.git
-  CastlevaniaHarmonyOfDissonanceRecomp/
-```
-
-* SDL2 MinGW development package under `third_party/SDL2-2.30.11/` (see `scripts/setup_sdl2.ps1`)
+Strict SHA-1 validation is enforced on both the ROM and the BIOS before launch.
 
 ---
 
-## Building from source
+## recomp-ui Graphical Launcher
 
-### One-click (PowerShell)
+Double-click `CastlevaniaHarmonyOfDissonanceRecomp.exe` (or `hod.exe`) to launch the native Dear ImGui interface:
+
+1. **Game Page**:
+   - File pickers for ROM and GBA BIOS.
+   - Real-time SHA-1 hash validation and file size checks.
+   - **Play**, **Skip Launcher**, and **Reset Settings** buttons.
+2. **Input Page**:
+   - Keyboard and SDL2 GameController controller support.
+   - Hotplugging and real-time button remapping.
+   - **Default Controls**:
+     - Movement: Arrow keys / WASD
+     - Jump: `Z` (GBA A)
+     - Attack / Confirm: `X` (GBA B)
+     - Backdash: `Q` / `A` (GBA L)
+     - Forward Dash / Subweapon: `E` / `S` (GBA R)
+     - Pause Menu: `Enter` (GBA Start)
+     - Map View: `Right Shift` / `Backspace` (GBA Select)
+     - Fullscreen Toggle: `Alt + Enter`
+3. **Video Page**:
+   - 1x to 6x integer window scaling.
+   - Aspect ratio preservation (3:2, native 240×160 resolution).
+   - Windowed and fullscreen mode toggles.
+4. **Audio Page**:
+   - Master volume slider with instant feedback and persistent storage.
+5. **Configuration & Persistence**:
+   - Settings are stored portably in `config.ini`, `keybinds.ini`, `rom.cfg`, and `bios.cfg`.
+   - Pass `--launcher` from the command line anytime to reopen the launcher.
+   - Headless CLI parameters supported: `--rom <path>`, `--bios <path>`, `--save <path>`, `--config <path>`.
+
+---
+
+## Flash512 Save Support
+
+* This game uses a **Flash 512 Kbit (65,536 bytes)** chip (`type = "flash512"`). It does **not** use SRAM.
+* New saves default to `saves/hod.sav`.
+* The launcher automatically discovers and preserves existing legacy saves in the executable directory (`Castlevania - Harmony of Dissonance(US)(Konami)(64Mb).sav`, `hod.sav`).
+* The `--save <path>` parameter has highest priority.
+
+---
+
+## Developer Build Instructions
+
+To build the executable from source using MinGW-w64:
 
 ```powershell
-.\scripts\build.ps1
-```
+# 1. Setup SDL2 SDK (optional if _sdl2 is present)
+.\scripts\setup_sdl2.ps1
 
-This configures CMake, builds `hod.exe`, and copies `SDL2.dll` next to it.
+# 2. Build host executable with 2 parallel jobs (default)
+.\scripts\build.ps1 -Jobs 2
 
-### Manual
-
-```powershell
-cmake -S . -B build -G "MinGW Makefiles" `
-  -DCMAKE_BUILD_TYPE=Release `
-  -DGBARECOMP_ROOT=..\gbarecomp-main
-cmake --build build --target hod --parallel
-```
-
-Output: `build\hod.exe`
-
----
-
-## Regenerating cart code (optional)
-
-The translated C++ in `src/game/` is generated from your ROM. To regenerate after changing `game.toml`:
-
-```powershell
-.\scripts\recompile.ps1 -Rom "path\to\your.gba"
-```
-
-This runs `gba_recompile` from the GBARecomp tree and refreshes `src/game/`.
-
----
-
-## Running
-
-```powershell
-.\build\hod.exe --rom "path\to\Castlevania - Harmony of Dissonance(US)(Konami)(64Mb).gba" --bios "path\to\gba_bios.bin"
-```
-
-Optional: `--config game.toml` (save type, BIOS path defaults).  
-Optional: `--save "path\to\file.sav"`.
-
----
-
-## Controls
-
-| Action | Keyboard | GBA |
-| :--- | :--- | :--- |
-| Move | Arrow keys / WASD | D-pad |
-| Attack (whip) | `X` or `A` (gamepad) | A |
-| Jump | `Z` or `B` (gamepad) | B |
-| Sub-weapon | `S` | R |
-| Confirm / advance | `X` / `Enter` | A / Start |
-| Pause / menu | `Enter` | Start |
-| Select | `Right Shift` | Select |
-| Fullscreen | `F11` / `Alt+Enter` | — |
-| Quit | `Esc` | — |
-
----
-
-## Project layout
-
-```text
-src/
-  main.cpp                 # Windows GUI host (no console, no demo input)
-  game/
-    recompiled_cart.h      # generated: cart function declarations
-    cart_recompiled_*.cpp  # generated: ARM/Thumb → C++ translation
-    cart_dispatch_table.cpp
-    cart_symbol_map.cpp
-game.toml                  # ROM identity, Flash save, coverage seeds
-scripts/
-  build.ps1                # one-click native build
-  recompile.ps1            # regenerate src/game from your ROM
-  setup_sdl2.ps1           # fetch SDL2 MinGW devel package
-CMakeLists.txt
-LICENSE                    # PolyForm Noncommercial 1.0.0
+# 3. Run launcher contract test
+.\scripts\build.ps1 -BuildContractTest
 ```
 
 ---
 
-## Legal
+## Third-Party Notices & Licenses
 
-* PolyForm Noncommercial License 1.0.0 — see [LICENSE](LICENSE).
-* This project is not affiliated with Konami or Nintendo.
-* Do **not** commit ROMs, BIOS dumps, or save files. They are listed in `.gitignore`.
+* Castlevania: Harmony of Dissonance is a registered trademark of Konami Digital Entertainment Co., Ltd.
+* This recompilation project is released under the **PolyForm Noncommercial License 1.0.0** (see [LICENSE](LICENSE)).
+* Third-party components (GBARecomp, recomp-ui, Dear ImGui, SDL2, toml++) are attributed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -2,16 +2,23 @@
 build/
 bin/
 out/
-*.exe
-*.dll
-*.a
-*.lib
+generated/
+src/generated/
+recomp/
+gbarecomp-build/
+
+# Compiled artifacts
 *.o
 *.obj
+*.a
+*.lib
 *.so
 *.dylib
+*.dll
+*.exe
+*.pdb
 
-# ROM / BIOS / saves (never distribute)
+# Nintendo ROMs, BIOS, and cartridge saves (never distribute)
 *.gba
 *.gbc
 *.gb
@@ -21,40 +28,55 @@ out/
 *.srm
 *.fla
 *.eep
+*.bin
 gba_bios.bin
 open_gba_bios.bin
 GBA_bios.rom
 
-# Generated / recompile cache (regenerate with scripts/recompile.ps1)
-recomp/
-recomp_cache/
-recomp_master_misses*.toml.frag
-recomp_seed_proposals.toml
-
-# Logs, traces, dumps
+# Tool caches, diagnostics, logs
 *.log
+*.json
+!docs/FRAMEWORK_PIN.json
+!manifest.json
 *.jsonl
 *.bmp
 *.png
 *.txt
-!README.md
 !CMakeLists.txt
 !**/CMakeLists.txt
-docs/boot_*.png
-docs/play_*.png
-docs/scan_*.png
-docs/flash*.png
-docs/cmp_*.png
-docs/static_*.png
-docs/*_log*.txt
-_help_*.txt
-_build_help_*.txt
+!README.md
+!README.zh-CN.md
+!LICENSE
+!THIRD_PARTY.md
+!THIRD_PARTY_NOTICES.md
+!third_party_licenses/**
+!third_party_licenses/*.txt
+*.toml.frag
+recomp_cache/
+recomp_master_misses*
+recomp_coverage.json
+recomp_seed_proposals.toml
+docs/evidence/
+docs/frames*/
+__pycache__/
+*.py[cod]
+.cache/
 
-# Tooling / third-party (install locally)
+# Local dependency copies and tooling
 third_party/
-gbarecomp-build/
+.deps/
+logs/
+diagnostics/
+trace/
+saves/
+roms/
 
-# IDE / OS
+# Launcher runtime caches and release stage
+*.cfg
+*.ini
+release-stage/
+
+# Editor / OS
 .vscode/
 .vs/
 .idea/
